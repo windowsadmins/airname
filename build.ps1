@@ -3,7 +3,10 @@ param(
     [switch]$Sign,
     [switch]$NoSign,
     [string]$Thumbprint,
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    # Release version, YYYY.MM.DD.HHMM. Defaults to now.
+    [string]$Version = (Get-Date -Format 'yyyy.MM.dd.HHmm'),
+    [switch]$SkipMsi
 )
 
 $ErrorActionPreference = "Stop"
@@ -82,6 +85,7 @@ foreach ($arch in @("x64", "arm64")) {
         -r "win-$arch" `
         -o $outDir `
         --self-contained true `
+        -p:Version=$Version `
         -p:PublishSingleFile=true `
         -p:IncludeNativeLibrariesForSelfExtract=true
 
@@ -98,6 +102,15 @@ foreach ($arch in @("x64", "arm64")) {
 
     $size = [math]::Round((Get-Item $exe).Length / 1KB)
     Write-Host "  $arch done ($size KB)" -ForegroundColor Green
+}
+
+if (-not $SkipMsi) {
+    $cimipkg = (Get-Command cimipkg.exe -ErrorAction SilentlyContinue).Source
+    if (-not $cimipkg) { throw "cimipkg.exe not found on PATH. Install it from windowsadmins/cimian-pkg, or pass -SkipMsi." }
+    foreach ($arch in @("x64", "arm64")) {
+        & (Join-Path $root "scripts/build-msi.ps1") -Cimipkg $cimipkg -PayloadDir (Join-Path $publishDir $arch) `
+            -Arch $arch -Version $Version -OutputDir $publishDir -Thumbprint $(if ($Sign) { $Thumbprint })
+    }
 }
 
 Write-Host "`nBuild complete." -ForegroundColor Cyan
