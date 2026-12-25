@@ -58,6 +58,14 @@ from the Windows SDK. Output goes to `release/x64/` and `release/arm64/`.
 
 ## Installation
 
+Each release carries `AirName-<arch>-<version>.msi`, built with
+[cimipkg](https://github.com/windowsadmins/cimian-pkg). It installs into
+`C:\Program Files\AirName\` and replaces an earlier cimipkg-built install.
+An upgrade closes a running AirName; the installer then starts it again for
+each signed-in user. The package does not create a startup entry.
+
+To install by hand instead:
+
 1. Copy `airname.exe` to `C:\Program Files\AirName\`
 2. Create a startup entry (shortcut in shell:startup, or scheduled task at logon)
 
